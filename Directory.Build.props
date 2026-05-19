@@ -1,0 +1,8 @@
+<Project>
+  <!-- Single deploy folder: bin/Release/ or bin/Debug/ for all apps + VRBeatrice.Core.dll -->
+  <PropertyGroup>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)bin\</BaseOutputPath>
+    <OutputPath>$(BaseOutputPath)$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,17 @@
+{
+  "source": "VRBeatrice",
+  "applications": [
+    {
+      "app_key": "vrbeatrice.wristoverlay",
+      "launch_type": "binary",
+      "binary_path_windows": "WristOverlay.exe",
+      "is_dashboard_overlay": true,
+      "strings": {
+        "en_us": {
+          "name": "VRBeatrice Wrist Overlay",
+          "description": "Hello World panel attached to your controller wrist."
+        }
+      }
+    }
+  ]
+}

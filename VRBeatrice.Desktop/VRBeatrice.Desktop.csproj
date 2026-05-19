@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RootNamespace>VRBeatrice.Desktop</RootNamespace>
+    <AssemblyName>VRBeatrice.Desktop</AssemblyName>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VRBeatrice.Core\VRBeatrice.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)\..\WristOverlay\MiniVSTHost.exe')">
+    <None Include="..\WristOverlay\MiniVSTHost.exe" CopyToOutputDirectory="PreserveNewest" Link="MiniVSTHost.exe" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)\..\WristOverlay\verb.bin')">
+    <None Include="..\WristOverlay\verb.bin" CopyToOutputDirectory="PreserveNewest" Link="verb.bin" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\WristOverlay\plugins\**\*.*" CopyToOutputDirectory="PreserveNewest" Exclude="**\desktop.ini">
+      <Link>plugins\%(RecursiveDir)\%(Filename)%(Extension)</Link>
+    </None>
+  </ItemGroup>
+
+</Project>

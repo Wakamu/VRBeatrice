@@ -1,0 +1,37 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VRBeatrice.Core\VRBeatrice.Core.csproj" />
+    <PackageReference Include="OVRSharp" Version="1.2.0" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.8" />
+    <PackageReference Include="Vortice.Direct3D11" Version="3.6.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\manifest\app.vrmanifest" Link="app.vrmanifest" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)\\MiniVSTHost.exe')">
+    <None Include="MiniVSTHost.exe" CopyToOutputDirectory="PreserveNewest" Link="MiniVSTHost.exe" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)\\verb.bin')">
+    <None Include="verb.bin" CopyToOutputDirectory="PreserveNewest" Link="verb.bin" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="plugins\**\*.*" CopyToOutputDirectory="PreserveNewest" Exclude="**\desktop.ini">
+      <Link>plugins\%(RecursiveDir)\%(Filename)%(Extension)</Link>
+    </None>
+  </ItemGroup>
+
+</Project>
