@@ -1,0 +1,52 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - '*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore and build
+        run: |
+          dotnet restore VRBeatrice.sln
+          dotnet build VRBeatrice.sln -c Release --no-restore
+
+      - name: Create release zip
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE 'bin\Release'
+          if (-not (Test-Path $out)) { throw "Build output not found: $out" }
+          $zip = Join-Path $env:GITHUB_WORKSPACE "VRBeatrice-$env:TAG-win-x64.zip"
+          if (Test-Path $zip) { Remove-Item $zip -Force }
+          Push-Location $out
+          try {
+            Compress-Archive -Path * -DestinationPath $zip -CompressionLevel Optimal
+          } finally {
+            Pop-Location
+          }
+          Write-Host "Created $zip ($((Get-Item $zip).Length) bytes)"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: VRBeatrice ${{ github.ref_name }}
+          files: VRBeatrice-${{ github.ref_name }}-win-x64.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true
