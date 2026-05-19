@@ -16,6 +16,10 @@
     <ProjectReference Include="..\VRBeatrice.Core\VRBeatrice.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Resource Include="..\Logo.ico" Link="Logo.ico" Condition="Exists('..\Logo.ico')" />
+  </ItemGroup>
+
   <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)\..\WristOverlay\MiniVSTHost.exe')">
     <None Include="..\WristOverlay\MiniVSTHost.exe" CopyToOutputDirectory="PreserveNewest" Link="MiniVSTHost.exe" />
   </ItemGroup>

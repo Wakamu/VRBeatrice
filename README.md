@@ -8,6 +8,8 @@ SteamVR wrist overlay and desktop app for Beatrice VST models, with WASAPI/ASIO 
 dotnet build VRBeatrice.sln -c Release
 ```
 
+App icon: place `logo.png` in the repo root. The build generates `Logo.ico` and embeds it in both `WristOverlay.exe` and `VRBeatrice.Desktop.exe`.
+
 Outputs (both apps in one folder):
 
 - `bin\Release\WristOverlay.exe` — requires SteamVR

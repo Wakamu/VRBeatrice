@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <_RepoRoot>$(MSBuildThisFileDirectory)</_RepoRoot>
+    <_LogoPng>$(_RepoRoot)logo.png</_LogoPng>
+    <_LogoIco>$(_RepoRoot)Logo.ico</_LogoIco>
+    <ApplicationIcon Condition="'$(ApplicationIcon)' == '' and Exists('$(_LogoIco)')">$(_LogoIco)</ApplicationIcon>
+  </PropertyGroup>
+
+  <Target Name="GenerateAppIcon"
+          BeforeTargets="PrepareForBuild"
+          Inputs="$(_LogoPng)"
+          Outputs="$(_LogoIco)"
+          Condition="Exists('$(_LogoPng)') and '$(MSBuildProjectName)' == 'WristOverlay'">
+    <Message Importance="high" Text="Generating $(_LogoIco) from logo.png" />
+    <Exec WorkingDirectory="$(_RepoRoot)"
+          Command="dotnet run --project build\GenerateAppIcon\GenerateAppIcon.csproj -c Release -- &quot;$(_LogoPng)&quot; &quot;$(_LogoIco)&quot;" />
+  </Target>
+</Project>
