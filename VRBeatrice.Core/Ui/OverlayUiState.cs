@@ -30,6 +30,10 @@ internal sealed class OverlayUiState
     public int AsioInputChannelScroll { get; private set; }
     public int AsioOutputChannelScroll { get; private set; }
     public SdWakaModel? SelectedModel { get; private set; }
+
+    /// <summary>MiniVSTHost running without Beatrice (verb only).</summary>
+    public bool BeatriceBypassActive { get; private set; }
+
     public MiniVstHostLoadPhase MiniVstLoadPhase { get; private set; } = MiniVstHostLoadPhase.Idle;
 
     /// <summary>When true, reverb is active (Bypass 0); when false, bypassed (Bypass 1).</summary>
@@ -57,6 +61,10 @@ internal sealed class OverlayUiState
     public event Action? Changed;
     public event Action<SdWakaModel>? ModelActivated;
 
+    public event Action? BeatriceBypassActivated;
+
+    public event Action? BeatriceBypassStopped;
+
     /// <summary>User pressed Add — host should launch the Beatrice editor flow.</summary>
     public event Action? ModelAddRequested;
 
@@ -82,6 +90,9 @@ internal sealed class OverlayUiState
             return;
 
         MiniVstLoadPhase = phase;
+        if (phase is MiniVstHostLoadPhase.Idle or MiniVstHostLoadPhase.Failed)
+            BeatriceBypassActive = false;
+
         Changed?.Invoke();
     }
 
@@ -485,11 +496,36 @@ internal sealed class OverlayUiState
         if (IsAddingModel)
             return;
 
+        BeatriceBypassActive = false;
         SelectedModel = model;
         Console.WriteLine("Selected model: {0} (slot {1})", model.Name, model.OriginalSlot);
         ModelActivated?.Invoke(model);
         Changed?.Invoke();
     }
+
+    public void ToggleBeatriceBypass()
+    {
+        if (IsAddingModel)
+            return;
+
+        if (BeatriceBypassActive)
+        {
+            BeatriceBypassActive = false;
+            Console.WriteLine("Beatrice bypass: off — stopping MiniVSTHost.");
+            BeatriceBypassStopped?.Invoke();
+        }
+        else
+        {
+            BeatriceBypassActive = true;
+            SelectedModel = null;
+            Console.WriteLine("Beatrice bypass: on — MiniVSTHost without Beatrice.");
+            BeatriceBypassActivated?.Invoke();
+        }
+
+        Changed?.Invoke();
+    }
+
+    public int ModelGridItemCount() => Models.Count + 1;
 
     public void ToggleReverb()
     {
@@ -605,10 +641,11 @@ internal sealed class OverlayUiState
     public int ModelPageCount()
     {
         var perPage = OverlayUiRenderer.ModelColumns * OverlayUiRenderer.VisibleModelRows;
-        if (Models.Count == 0 || perPage <= 0)
+        var total = ModelGridItemCount();
+        if (total <= 0 || perPage <= 0)
             return 1;
 
-        return (int)Math.Ceiling(Models.Count / (double)perPage);
+        return (int)Math.Ceiling(total / (double)perPage);
     }
 
     private static int Clamp(int offset, int maxScroll) => Math.Clamp(offset, 0, maxScroll);

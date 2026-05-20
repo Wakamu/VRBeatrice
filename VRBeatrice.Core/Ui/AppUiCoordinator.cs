@@ -24,6 +24,8 @@ internal sealed class AppUiCoordinator : IDisposable
         VstHost.Log.LineAdded += OnHostLogLineAdded;
         State.Changed += OnStateChanged;
         State.ModelActivated += OnModelActivated;
+        State.BeatriceBypassActivated += OnBeatriceBypassActivated;
+        State.BeatriceBypassStopped += OnBeatriceBypassStopped;
         State.ModelAddRequested += OnModelAddRequested;
         VstHost.ModelAdded += OnModelAdded;
         VstHost.ModelAddCancelled += OnModelAddCancelled;
@@ -110,6 +112,12 @@ internal sealed class AppUiCoordinator : IDisposable
     private void OnModelActivated(SdWakaModel model) =>
         VstHost.ActivateModel(model, State.CurrentAudioSettings());
 
+    private void OnBeatriceBypassActivated() =>
+        VstHost.ActivateBypass(State.CurrentAudioSettings());
+
+    private void OnBeatriceBypassStopped() =>
+        VstHost.StopPlayback();
+
     private void OnModelAddRequested() =>
         VstHost.BeginAddModel(State.CurrentAudioSettings(), State.Models);
 
@@ -127,6 +135,8 @@ internal sealed class AppUiCoordinator : IDisposable
     {
         State.Changed -= OnStateChanged;
         State.ModelActivated -= OnModelActivated;
+        State.BeatriceBypassActivated -= OnBeatriceBypassActivated;
+        State.BeatriceBypassStopped -= OnBeatriceBypassStopped;
         State.ModelAddRequested -= OnModelAddRequested;
         VstHost.ModelAdded -= OnModelAdded;
         VstHost.ModelAddCancelled -= OnModelAddCancelled;

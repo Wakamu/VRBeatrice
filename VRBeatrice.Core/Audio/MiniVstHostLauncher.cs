@@ -99,6 +99,49 @@ internal sealed class MiniVstHostLauncher : IDisposable
         }
     }
 
+    /// <summary>MiniVSTHost with verb only (no Beatrice plug-in or model chunk).</summary>
+    public void ActivateBypass(AudioSettings audio)
+    {
+        if (!TryGetExePath(out var exePath))
+        {
+            Console.Error.WriteLine("MiniVSTHost.exe not found next to this app ({0}).", AppContext.BaseDirectory);
+            SetPhase(MiniVstHostLoadPhase.Failed);
+            return;
+        }
+
+        if (audio.Input is null || audio.Output is null)
+        {
+            Console.Error.WriteLine("Select audio input and output in Settings before starting bypass.");
+            SetPhase(MiniVstHostLoadPhase.Failed);
+            return;
+        }
+
+        try
+        {
+            ClearAddModelSession();
+            var psi = BuildBypassPlaybackStartInfo(audio, exePath);
+            SetPhase(MiniVstHostLoadPhase.Loading);
+            Launch(psi, showHostWindow: false);
+            Console.WriteLine("MiniVSTHost: bypass mode (verb only, no Beatrice).");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("Failed to launch MiniVSTHost bypass: {0}", ex.Message);
+            SetPhase(MiniVstHostLoadPhase.Failed);
+        }
+    }
+
+    public void StopPlayback()
+    {
+        lock (_gate)
+        {
+            StopExistingUnlocked();
+            ClearAddModelSessionUnlocked();
+        }
+
+        SetPhase(MiniVstHostLoadPhase.Idle);
+    }
+
     public void BeginAddModel(AudioSettings audio, IReadOnlyList<SdWakaModel> existingModels)
     {
         if (!TryGetExePath(out var exePath))
@@ -166,6 +209,20 @@ internal sealed class MiniVstHostLauncher : IDisposable
         return psi;
     }
 
+    private const float BypassPlaybackGain = 0.5f;
+
+    private static ProcessStartInfo BuildBypassPlaybackStartInfo(AudioSettings audio, string exePath)
+    {
+        var psi = CreateBaseStartInfo(exePath, showHostWindow: false);
+        AppendAudioArguments(psi, audio);
+        psi.ArgumentList.Add("--plugin");
+        psi.ArgumentList.Add(Path.Combine("plugins", "verb.vst3"));
+        psi.ArgumentList.Add("--chunk");
+        psi.ArgumentList.Add("verb.bin");
+        AppendHostTuningArguments(psi, BypassPlaybackGain);
+        return psi;
+    }
+
     private ProcessStartInfo BuildAddModelStartInfo(AudioSettings audio, string exePath)
     {
         var psi = CreateBaseStartInfo(exePath, showHostWindow: true);
@@ -230,14 +287,14 @@ internal sealed class MiniVstHostLauncher : IDisposable
         }
     }
 
-    private static void AppendHostTuningArguments(ProcessStartInfo psi)
+    private static void AppendHostTuningArguments(ProcessStartInfo psi, float gain = 1f)
     {
         psi.ArgumentList.Add("--sr");
         psi.ArgumentList.Add("48000");
         psi.ArgumentList.Add("--block");
         psi.ArgumentList.Add("512");
         psi.ArgumentList.Add("--gain");
-        psi.ArgumentList.Add("1");
+        psi.ArgumentList.Add(gain.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
     }
 
     private static string AudioDeviceName(AudioDeviceSelection d)

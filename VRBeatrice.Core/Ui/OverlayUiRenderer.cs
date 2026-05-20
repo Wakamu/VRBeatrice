@@ -231,9 +231,11 @@ internal sealed class OverlayUiRenderer
         regions.Add(new UiHitRegion("open-settings", Rectangle.Inflate(settingsButton, 6, 6), () => state.RequestOpenSettings()));
 
         var subtitle = new Rectangle(panel.X + 16, panel.Y + 42, panel.Width - 32, 20);
-        var modelSummary = state.SelectedModel is null
-            ? $"{state.Models.Count} model(s)"
-            : $"Active: {state.SelectedModel.Name} (slot {state.SelectedModel.OriginalSlot})";
+        var modelSummary = state.BeatriceBypassActive
+            ? "Active: [Bypass] (verb only)"
+            : state.SelectedModel is null
+                ? $"{state.Models.Count} model(s)"
+                : $"Active: {state.SelectedModel.Name} (slot {state.SelectedModel.OriginalSlot})";
         OverlayDrawing.DrawLabel(graphics, modelSummary, _smallFont, subtitle, OverlayTheme.TextMuted);
 
         var vstRect = new Rectangle(panel.X + 16, panel.Y + 62, panel.Width - 32, 28);
@@ -369,18 +371,7 @@ internal sealed class OverlayUiRenderer
             graphics.FillRoundedRectangle(fill, gridBounds, 10);
         }
 
-        if (state.Models.Count == 0)
-        {
-            var emptyRect = new Rectangle(gridBounds.X + 12, gridBounds.Y + 12, gridBounds.Width - 24, gridBounds.Height - 24);
-            OverlayDrawing.DrawLabel(
-                graphics,
-                "No models found.\nPlace sd_waka_settings.json in %AppData%\\VRBeatrice",
-                _smallFont,
-                emptyRect,
-                OverlayTheme.TextMuted);
-            return;
-        }
-
+        var totalItems = state.ModelGridItemCount();
         var perPage = ModelColumns * VisibleModelRows;
         state.ClampModelScroll(Math.Max(0, state.ModelPageCount() - 1));
         var startIndex = state.ModelScrollOffset * perPage;
@@ -390,10 +381,9 @@ internal sealed class OverlayUiRenderer
         for (var slot = 0; slot < perPage; slot++)
         {
             var index = startIndex + slot;
-            if (index >= state.Models.Count)
+            if (index >= totalItems)
                 break;
 
-            var model = state.Models[index];
             var col = slot % ModelColumns;
             var row = slot / ModelColumns;
 
@@ -403,11 +393,27 @@ internal sealed class OverlayUiRenderer
                 columnWidth,
                 ModelButtonHeight);
 
-            var selected = state.SelectedModel?.OriginalSlot == model.OriginalSlot
-                && state.SelectedModel?.Name == model.Name;
+            if (index < state.Models.Count)
+            {
+                var model = state.Models[index];
+                var selected = !state.BeatriceBypassActive
+                    && state.SelectedModel?.OriginalSlot == model.OriginalSlot
+                    && state.SelectedModel?.Name == model.Name;
 
-            OverlayDrawing.DrawButton(graphics, bounds, model.Name, _modelButtonFont, active: selected);
-            regions.Add(new UiHitRegion($"model-{model.OriginalSlot}", bounds, () => state.SelectModel(model)));
+                OverlayDrawing.DrawButton(graphics, bounds, model.Name, _modelButtonFont, active: selected);
+                regions.Add(new UiHitRegion($"model-{model.OriginalSlot}", bounds, () => state.SelectModel(model)));
+            }
+            else
+            {
+                const string bypassLabel = "[Bypass]";
+                OverlayDrawing.DrawButton(
+                    graphics,
+                    bounds,
+                    bypassLabel,
+                    _modelButtonFont,
+                    active: state.BeatriceBypassActive);
+                regions.Add(new UiHitRegion("model-bypass", bounds, () => state.ToggleBeatriceBypass()));
+            }
         }
     }
 
